@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>bosun — an agent loop you can audit</title>
+<meta name="description" content="A tool-calling agent with a real runtime: schema validation, policy, retries, budgets, and a trace of every step. Runs offline with a declarative planner, or against a local model." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f1216'/%3E%3Crect x='10' y='10' width='12' height='12' fill='%233ddc84'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1><span class="dot"></span> bosun</h1>
+      <span>an agent loop you can audit</span>
+    </div>
+    <div class="meta">
+      <span>index <b id="m-index">—</b></span>
+      <span>tools <b id="m-tools">—</b></span>
+      <span>runtime <b>validate → policy → retry → trace</b></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card">
+        <div class="card-head"><span>tasks</span><span>each one needs 2–4 tool calls</span></div>
+        <div class="card-body" id="tasks"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>plan</span><span>editable</span></div>
+        <div class="card-body">
+          <textarea id="plan" rows="9" spellcheck="false"></textarea>
+          <p class="note">Later steps can read earlier results: <code>$1.hits.0.chapter</code> is the chapter id from the first call. The runtime resolves those, validates every argument against the tool's schema, and refuses anything the schema does not allow.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>limits</span><span>the loop stops itself</span></div>
+        <div class="card-body">
+          <div class="row2">
+            <div><label class="field">max steps</label><input type="text" id="max-steps" value="8" /></div>
+            <div><label class="field">retries per call</label><input type="text" id="retries" value="2" /></div>
+          </div>
+          <div style="margin-top:10px">
+            <label class="field">allow list</label>
+            <input type="text" id="allow" value="" placeholder="empty = every registered tool" />
+          </div>
+          <p class="note">A tool on the registry can still be denied by policy. Put <code>calculate</code> in the allow list and run a plan that searches: the search call is refused before it reaches the handler, and the trace shows it.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>planner</span><span>local model, optional</span></div>
+        <div class="card-body">
+          <label class="field">endpoint</label>
+          <input type="text" id="endpoint" value="http://localhost:11434" spellcheck="false" />
+          <div class="row2" style="margin-top:10px">
+            <div><label class="field">model</label><input type="text" id="model" value="llama3.2" spellcheck="false" /></div>
+            <div><label class="field">&nbsp;</label><button class="ghost" id="run-model" style="width:100%">run with model</button></div>
+          </div>
+          <p class="note" id="model-note">The default planner is the plan above, so this page works with no model and no key. Point it at Ollama and the same loop asks a model for each next action as JSON.</p>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="card-head">
+          <span>trace</span>
+          <span><button id="run">run plan</button></span>
+        </div>
+        <div class="trace" id="trace">
+          <div class="ev start"><div class="t">idle</div><div class="b">Pick a task, then run it. Every step the runtime takes appears here, in order, with the exact arguments and the exact result.</div></div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="card-head"><span>answer</span><span id="answer-state">—</span></div>
+        <div class="card-body"><div class="answer empty" id="answer">Nothing has run yet.</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>run</span><span>measured, not estimated</span></div>
+        <div class="stats">
+          <div class="stat"><div class="k">steps</div><div class="v" id="s-steps">0</div></div>
+          <div class="stat"><div class="k">tool calls</div><div class="v" id="s-calls">0</div></div>
+          <div class="stat"><div class="k">retries</div><div class="v" id="s-retries">0</div></div>
+          <div class="stat"><div class="k">wall time</div><div class="v" id="s-ms">0 ms</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>tool registry</span><span>the only way in</span></div>
+        <div class="card-body">
+          <div class="tools-list" id="tools"></div>
+          <p class="note">Each tool declares a JSON schema. Arguments outside it are rejected before the handler runs, which is why the calculator cannot be used to execute anything but arithmetic.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>what is tested</span><span>node tests/agent.test.mjs</span></div>
+        <div class="card-body">
+          <p class="note" style="margin-top:0">Every demo plan end to end; the step budget halting a planner that never finishes; a flaky tool retried twice then succeeding; a schema violation and an unknown tool both refused without touching the index; an allow list denying a registered tool; the calculator refusing non-arithmetic input; and <code>$1.hits.0.chapter</code> resolving to a real chapter.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <div>Corpus: <em>The Rust Programming Language</em> — MIT OR Apache-2.0, The Rust Project Developers. Tools run in the tab; nothing is sent anywhere unless you turn on the model planner.</div>
+    <div><a href="https://github.com/Aditya2375/bosun">source</a> · MIT · Aditya Kulkarni</div>
+  </footer>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
