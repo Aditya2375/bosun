@@ -3,7 +3,7 @@
 import { buildIndex } from './index.js';
 import { createRegistry, toolList } from './tools.js';
 import { runAgent, defaultPolicy } from './agent.js';
-import { planPlanner, modelPlanner, DEMOS } from './planner.js';
+import { planPlanner, modelPlanner, summarise, DEMOS } from './planner.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,7 +163,10 @@ $('#run').addEventListener('click', () => {
     $('#trace').innerHTML = `<div class="ev error"><div class="t">error</div><div class="b">${esc(err.message)}</div></div>`;
     return;
   }
-  const final = current.final;
+  // Only the shipped plan has a hand-written answer. An edited plan is answered
+  // from what actually ran, so the answer cannot describe a run that did not happen.
+  const edited = JSON.stringify(steps) !== JSON.stringify(current.plan);
+  const final = edited ? summarise : current.final;
   run(() => planPlanner(steps, final), 'plan');
 });
 

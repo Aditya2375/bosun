@@ -18,7 +18,7 @@ export function planPlanner(plan, final) {
   };
 }
 
-function summarise(observations) {
+export function summarise(observations) {
   if (!observations.length) return 'No tool ran.';
   const last = observations[observations.length - 1];
   if (last.error) return `The last tool failed: ${last.error}`;

@@ -20,10 +20,17 @@ export function defaultPolicy(registry, allow = null) {
   };
 }
 
+// `$1` means the first call that produced a result. Denied and rejected calls
+// are events on the trace, not results, so they do not shift the numbering.
+function resultsOnly(observations) {
+  return observations.filter((o) => o.result !== undefined);
+}
+
 function resolve(value, observations) {
   if (typeof value === 'string') {
+    const results = resultsOnly(observations);
     return value.replace(/\$(\d+)((?:\.[A-Za-z0-9_]+)*)/g, (whole, idx, path) => {
-      const obs = observations[Number(idx) - 1];
+      const obs = results[Number(idx) - 1];
       if (!obs) return whole;
       let cur = obs.result;
       for (const key of path.split('.').filter(Boolean)) {
